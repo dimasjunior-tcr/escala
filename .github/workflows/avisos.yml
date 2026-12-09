@@ -1,0 +1,28 @@
+name: Avisos WhatsApp
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: avisos
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cryptography
+      - run: python3 tools/avisos.py
+        env:
+          ESCALA_SENHA: ${{ secrets.ESCALA_SENHA }}
+          WHATS_FONE: ${{ secrets.WHATS_FONE }}
+          WHATS_APIKEY: ${{ secrets.WHATS_APIKEY }}
+      - name: Guardar avisos enviados
+        run: |
+          if [ -n "$(git status --porcelain avisos-enviados.json)" ]; then
+            git config user.name "avisos-bot"; git config user.email "actions@users.noreply.github.com"
+            git add avisos-enviados.json && git commit -qm "avisos enviados" && git pull -q --rebase && git push -q
+          fi
