@@ -1,0 +1,24 @@
+name: Vaga no WhatsApp grátis (CallMeBot)
+on:
+  schedule:
+    - cron: "17 11 * * *"   # 08:17 em São Paulo
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir página do CallMeBot e avisar por issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          html=$(curl -sSL -m 30 -A "Mozilla/5.0" https://www.callmebot.com/blog/free-api-whatsapp-messages/ || true)
+          if [ -z "$html" ]; then echo "Página não carregou"; exit 0; fi
+          if echo "$html" | grep -qi "currently full"; then echo "Ainda lotado"; exit 0; fi
+          if ! echo "$html" | grep -q "Add the bot phone number"; then echo "Página mudou, sem conclusão"; exit 0; fi
+          titulo="WhatsApp grátis do CallMeBot abriu vaga"
+          abertas=$(gh issue list -R "$GITHUB_REPOSITORY" --state all --search "$titulo in:title" --json number --jq length)
+          if [ "$abertas" = "0" ]; then
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body "O número do robô voltou a aparecer em https://www.callmebot.com/blog/free-api-whatsapp-messages/ . Salve o número nos contatos e mande: I allow callmebot to send me messages. Depois avise o Claude no projeto APP Escala."
+          fi
