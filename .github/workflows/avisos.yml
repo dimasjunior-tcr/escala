@@ -1,4 +1,4 @@
-name: Avisos WhatsApp
+name: Avisos das demandas
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -20,6 +20,7 @@ jobs:
           ESCALA_SENHA: ${{ secrets.ESCALA_SENHA }}
           WHATS_FONE: ${{ secrets.WHATS_FONE }}
           WHATS_APIKEY: ${{ secrets.WHATS_APIKEY }}
+          TELEGRAM_USER: ${{ secrets.TELEGRAM_USER }}
       - name: Guardar avisos enviados
         run: |
           if [ -n "$(git status --porcelain avisos-enviados.json)" ]; then

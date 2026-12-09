@@ -1,4 +1,5 @@
-"""Avisos das demandas no WhatsApp (CallMeBot). Roda no GitHub Actions a cada 15 min.
+"""Avisos das demandas por Telegram ou WhatsApp (CallMeBot).
+Telegram: secret TELEGRAM_USER (@usuario, autorizado no @CallMeBot_txtbot). WhatsApp: WHATS_FONE + WHATS_APIKEY. Roda no GitHub Actions a cada 15 min.
 Secrets: ESCALA_SENHA, WHATS_FONE (ex. 5511999999999), WHATS_APIKEY.
 - 30 min antes de cada demanda com hora: aviso.
 - Primeira execução depois das 07h: resumo do dia.
@@ -13,14 +14,21 @@ ANTES = int(os.environ.get("AVISO_MIN", "30"))
 ST = "avisos-enviados.json"
 
 def enviar(txt):
-    q = urllib.parse.urlencode({"phone": os.environ["WHATS_FONE"], "text": txt, "apikey": os.environ["WHATS_APIKEY"]})
-    with urllib.request.urlopen("https://api.callmebot.com/whatsapp.php?" + q, timeout=30) as r:
+    tg = os.environ.get("TELEGRAM_USER", "").strip()
+    if tg:
+        q = urllib.parse.urlencode({"user": tg if tg.startswith("@") else "@" + tg, "text": txt})
+        url = "https://api.callmebot.com/text.php?" + q
+    else:
+        q = urllib.parse.urlencode({"phone": os.environ["WHATS_FONE"], "text": txt, "apikey": os.environ["WHATS_APIKEY"]})
+        url = "https://api.callmebot.com/whatsapp.php?" + q
+    with urllib.request.urlopen(url, timeout=30) as r:
         corpo = r.read().decode(errors="replace")
     if r.status != 200 or "ERROR" in corpo.upper():
         raise RuntimeError(corpo[:300])
 
 def main():
-    if not (os.environ.get("WHATS_FONE") and os.environ.get("WHATS_APIKEY") and os.environ.get("ESCALA_SENHA")):
+    canal = os.environ.get("TELEGRAM_USER") or (os.environ.get("WHATS_FONE") and os.environ.get("WHATS_APIKEY"))
+    if not (canal and os.environ.get("ESCALA_SENHA")):
         print("Segredos do WhatsApp ainda não configurados; nada a fazer."); return
     agora = dt.datetime.now(TZ)
     hoje = agora.date().isoformat()
